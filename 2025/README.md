@@ -42,7 +42,7 @@ Still no idea why.
 
 So in the end it took me more than 40 minutes to solve part 2. Great start!
 
-### Day 1: Secret Entrance
+### Day 2: Gift Shop
 
 I misread the statement for part 1 and I accidentally solved part 2 first.
 I re-read the problem description, fixed my code, submitted it, and then
@@ -173,7 +173,7 @@ For example with this input:
 101,51
 ```
 
-The first version of my program return 4851 instead of 202. I added a
+The first version of my program returns 4851 instead of 202. I added a
 check for this case in `b-fixed.py`, hopefully it works in 100% of the
 cases now.
 
