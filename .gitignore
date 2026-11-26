@@ -1,4 +1,4 @@
-*/*/*.out
-*/*/*.txt
-*/*/input*
-*/*/test*
+**/*.out
+**/*.txt
+**/input*
+**/test*
