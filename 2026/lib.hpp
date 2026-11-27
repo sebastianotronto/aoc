@@ -187,3 +187,50 @@ public:
 private:
 	vector<string> data;
 };
+
+
+// Graphs
+
+class EdgeTo {
+public:
+	size_t node;
+	long long int weight;
+};
+
+class Graph {
+public:
+	vector<vector<EdgeTo>> edges;
+
+	Graph() : edges{} {}
+
+	size_t add_node() { // Returns id of new node
+		size_t id = edges.size();
+		edges.push_back({});
+		return id;
+	}
+
+	void add_edge(size_t from, EdgeTo edge) {
+		edges[from].push_back(edge);
+	}
+
+	void add_edge(size_t from, size_t to, long long int weight = 0) {
+		edges[from].push_back(EdgeTo{to, weight});
+	}
+
+	vector<size_t> neighbors(size_t from) const {
+		auto to_only = views::transform(&EdgeTo::node);
+		return ranges::to<vector>(edges.at(from) | to_only);
+	}
+};
+
+template<typename NodeData>
+class GraphWithData : public Graph {
+public:
+	size_t add_node(NodeData data) {
+		size_t id = Graph::add_node();
+		node_data.push_back(data);
+		return id;
+	}
+
+	vector<NodeData> node_data;
+};
