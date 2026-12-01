@@ -5,7 +5,9 @@ from standard input if no argument is provided.
 
 Example
 
-`python 01/a.py 01/input.txt`
+```
+python 01/a.py 01/input.txt
+```
 
 ## Personal times
 

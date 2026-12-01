@@ -2,7 +2,7 @@
 
 usage() {
 	echo "Usage: $0 DD P [-d]"
-	echo "Re-build (if needed) and run day DD part P."
+	echo "Re-build and run day DD part P."
 	echo "DD must have leading zero if one digit. Part must be either a or b."
 	echo "If -d is specified, build with -g and sanitizers."
 	echo "Input is always from stdin, output to stdout."
@@ -30,8 +30,4 @@ build() {
 	fi
 }
 
-if [ "$(age "$out")" -le "$(age "$src")" ]; then
-	build && "$out"
-else
-	"$out"
-fi
+build $@ && "$out"
