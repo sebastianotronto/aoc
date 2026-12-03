@@ -13,6 +13,7 @@ Example
 
 ```
 Day   -Part 1-   -Part 2-
+  3   00:16:07   00:25:14
   2   00:14:55   00:30:10
   1   00:16:56   00:19:07
 ```
@@ -56,3 +57,17 @@ Anyway, for the solution: for part 1 you just need to write the appropriate
 "distance function" between one color and the next; for part 2, I first
 counted how many of each color the program had, and then looped over them
 in the fixed order that guarantees the longest total distance (`rvbgyo`).
+
+### Day 3: Foggy Forest
+
+The first "map" problem of the year. Finally I can use [my
+library](./2026/lib.hpp)! Except the default I chose of considering an
+out-of-bounds position equivalent to `#` did not work this time; but
+that's fine, my library isn't meant to cover all cases, just to speed
+up the repetitive part and avoid debugging the same issues over and
+over again.
+
+My solution is quite simple: loop over all possible top-left corners
+of the square, then loop over all possible side lengths, check the four
+corners. For part 2, the side length has two component, the vertical
+and horizontal lengths.
