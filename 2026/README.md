@@ -13,6 +13,7 @@ Example
 
 ```
 Day   -Part 1-   -Part 2-
+  4   00:20:31   00:22:08
   3   00:16:07   00:25:14
   2   00:14:55   00:30:10
   1   00:16:56   00:19:07
@@ -71,3 +72,16 @@ My solution is quite simple: loop over all possible top-left corners
 of the square, then loop over all possible side lengths, check the four
 corners. For part 2, the side length has two component, the vertical
 and horizontal lengths.
+
+### Day 4: Perilous Pier
+
+This was a fun one, although short, especially because my solution for
+part 1 also solves part 2, after adjusting the input.
+
+After fighting a bit with C++ strings and string views (why do I force
+myself to do this?), I came up with this simple algorithm: for all lengths
+n from 0 to the size of the string, check if the first n characters (the
+*period*)repeated work. You do this by looping over the characters of
+the string; if you encounter a `?`, you can skip; if you have a `?` in
+the period and not in the main string, replace the `?` in the period
+with the main string's character, and continue.
