@@ -13,6 +13,7 @@ Example
 
 ```
 Day   -Part 1-   -Part 2-
+  5   01:05:58   01:15:58
   4   00:20:31   00:22:08
   3   00:16:07   00:25:14
   2   00:14:55   00:30:10
@@ -85,3 +86,25 @@ n from 0 to the size of the string, check if the first n characters (the
 the string; if you encounter a `?`, you can skip; if you have a `?` in
 the period and not in the main string, replace the `?` in the period
 with the main string's character, and continue.
+
+### Day 5: Rhythmic Factory
+
+For this problem there is some work to do to parse and implement all the
+operation. It's not hard, but it's easy to make silly mistakes (one of
+mine: `return A / x` instead of `return x / A` for the division operation).
+
+Then for part 1 you can use brute force: start with 0, apply all operations,
+apply all operations to the results... if you make sure to remove duplicates,
+your program will be pretty fast.
+
+For part 2, brute force... also works? I thought I had to do something smarter,
+but actually adjusting my code to discard numbers `> 9999` and stop when
+no number was added was enough.
+
+As for my implementation, I first tried to do the cool thing: make an
+`Operation` class, with one subclass for each type of operation and a member
+`operator()(int x) const { ... }` so that I could just apply an `Operation`
+like a function... and I got lost in implementation details and I gave up.
+So I replaced it with a stupid `switch` statement, and it worked like a
+charm. Frankly I am wasting more time trying to write nice C++ code than
+I do actually solving the problem.
