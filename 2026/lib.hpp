@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <concepts>
 #include <cstdint>
 #include <iostream>
@@ -10,6 +11,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 using namespace std;
 
@@ -65,6 +67,7 @@ public:
 	constexpr Step(pair<int, int> p) : dx{p.first}, dy{p.second} {}
 	constexpr Step(char c) : Step(char_to_pair(c)) {}
 
+	bool operator==(Step s) const { return s.dx == dx && s.dy == dy; }
 	Step operator+(Step s) const { return Step{dx + s.dx, dy + s.dy}; }
 	Step operator-(Step s) const { return Step{dx - s.dx, dy - s.dy}; }
 	Step& operator+=(Step s) { return *this = *this + s; }
@@ -97,17 +100,21 @@ constexpr Step UP = Step('^');
 constexpr Step DOWN = Step('v');
 constexpr Step RIGHT = Step('>');
 constexpr Step LEFT = Step('<');
+constexpr array<Step, 4> unit_steps{UP, DOWN, RIGHT, LEFT};
 
 class Pos {
 public:
 	int x;
 	int y;
 
-	constexpr Pos(int a, int b) : x{a}, y{b} {}
+	constexpr Pos(int a = 0, int b = 0) : x{a}, y{b} {}
 	constexpr Pos(pair<int, int> p) : x{p.first}, y{p.second} {}
 
+	bool operator==(Pos p) const { return p.x == x && p.y == y; }
+	bool operator<(Pos p) const { return x < p.x || (x == p.x && y < p.y); }
 	Pos operator+(Step s) const { return Pos{x + s.dx, y + s.dy}; }
 	Pos operator-(Step s) const { return Pos{x - s.dx, y - s.dy}; }
+	Step operator-(Pos p) const { return Step{x - p.x, y - p.y}; }
 	Pos& operator+=(Step s) { return *this = *this + s; }
 	Pos& operator-=(Step s) { return *this = *this - s; }
 

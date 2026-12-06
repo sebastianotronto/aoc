@@ -13,6 +13,7 @@ Example
 
 ```
 Day   -Part 1-   -Part 2-
+  6   00:32:08   03:24:49
   5   01:05:58   01:15:58
   4   00:20:31   00:22:08
   3   00:16:07   00:25:14
@@ -108,3 +109,38 @@ like a function... and I got lost in implementation details and I gave up.
 So I replaced it with a stupid `switch` statement, and it worked like a
 charm. Frankly I am wasting more time trying to write nice C++ code than
 I do actually solving the problem.
+
+### Day 6: Obscured Airfield
+
+This was a hard one for me! Maybe I missed an easier solution, but mine
+was conceptually fairly simple, but tricky to write down in code. At least
+I have not made silly coding mistakes (although I did make conceptual ones)
+and my final solution was correct on first try! Also, I have used a couple
+of classes that I implemented in [my library](./2026/lib.hpp) to work with
+2D vectors and points (`Pos` and `Step`); they made my code a bit cleaner,
+but they did not speed things up.
+
+In the problem we are given a description of a regular, square 2D grid
+as a graph, and we have to "untangle" it. For part 1 we need to find the
+center of the grid. I did this by looking at nodes that had less than 4
+neighbors, and were thus at the corners or edge of the grid. Removing these
+nodes gives a smaller grid, and we can repeat this step until only the
+center is left.
+
+Part 2 is harder, because we have to determine the entire layout of the
+grid. We are given the position of 3 nodes as a frame of reference, and
+we have to find the position of a fourth one. For my solution, first I
+find the center using the code for part 1, and assign to it position (0, 0).
+Then I give an arbitrary position that is a unit of distance from (0, 0)
+to the neighbors of the center, making sure to assign adjacent positions
+to nodes that are adjacent to each other (this can be done by checking if
+they have neighbors in common other than the center). Then I proceed outwards,
+assigning a position to all nodes that have two adjacent neighbors (the
+"corners") and to all those that a neighbor whose 3 other neighbors already
+have a position. Finally, I need to match my frame of reference (determined
+by the positions I assigned to the 4 neighbors of the center) to the
+provided one, using the 3 given points, and translate the position of
+the requested node from my frame of reference to the correct one.
+
+The code is quite long, especially for part 2. I left some comments,
+hopefully this makes it easier to read.
