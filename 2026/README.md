@@ -144,3 +144,9 @@ the requested node from my frame of reference to the correct one.
 
 The code is quite long, especially for part 2. I left some comments,
 hopefully this makes it easier to read.
+
+EDIT: People online suggested solving part 2 starting from a *corner*, instead
+of a center like I did. This idea leads indeed to a simpler solution, that I
+have now implemented in [06/alternative_solution.cpp](06/alternative_solution.cpp).
+The final step (triangulating the position of 2026) is the same.
+Still a fairly complex solution, in my opinion.

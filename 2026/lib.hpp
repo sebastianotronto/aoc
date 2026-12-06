@@ -198,46 +198,36 @@ private:
 
 // Graphs
 
+template<typename NodeId = int, typename Weight = size_t>
 class EdgeTo {
 public:
-	size_t node;
-	long long int weight;
+	NodeId to;
+	Weight w;
 };
 
+template<
+	typename NodeId = int,
+	typename EdgeWeight = size_t
+>
 class Graph {
 public:
-	vector<vector<EdgeTo>> edges;
+	map<NodeId, vector<EdgeTo<NodeId, EdgeWeight>>> edges;
 
 	Graph() : edges{} {}
 
-	size_t add_node() { // Returns id of new node
-		size_t id = edges.size();
-		edges.push_back({});
-		return id;
+	void add_edge(NodeId from, NodeId to, EdgeWeight w = 0) {
+		edges[from].push_back(EdgeTo{to, w});
 	}
 
-	void add_edge(size_t from, EdgeTo edge) {
-		edges[from].push_back(edge);
+	bool contains_node(NodeId id) const {
+		return edges.contains(id);
 	}
 
-	void add_edge(size_t from, size_t to, long long int weight = 0) {
-		edges[from].push_back(EdgeTo{to, weight});
+	size_t size() const {
+		return edges.size();
 	}
 
-	vector<size_t> neighbors(size_t from) const {
-		auto to_only = views::transform(&EdgeTo::node);
-		return ranges::to<vector>(edges.at(from) | to_only);
+	const vector<EdgeTo<NodeId, EdgeWeight>>& edges_from(NodeId from) const {
+		return edges.at(from);
 	}
-};
-
-template<typename NodeData>
-class GraphWithData : public Graph {
-public:
-	size_t add_node(NodeData data) {
-		size_t id = Graph::add_node();
-		node_data.push_back(data);
-		return id;
-	}
-
-	vector<NodeData> node_data;
 };
