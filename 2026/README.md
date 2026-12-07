@@ -13,6 +13,7 @@ Example
 
 ```
 Day   -Part 1-   -Part 2-
+  7   01:00:37   12:27:40
   6   00:32:08   03:24:49
   5   01:05:58   01:15:58
   4   00:20:31   00:22:08
@@ -150,3 +151,36 @@ of a center like I did. This idea leads indeed to a simpler solution, that I
 have now implemented in [06/alternative_solution.cpp](06/alternative_solution.cpp).
 The final step (triangulating the position of 2026) is the same.
 Still a fairly complex solution, in my opinion.
+
+### Day 7: Lava Flows
+
+This was another hard one. To begin with, it took me around 50 minutes
+just to *read the input* for part 1. After that, part 1 is quite simple:
+you apply directly the piece information each line gives you to determine
+new positions, and repeat until you find where `SHOVEL` is.
+
+Part 2 is more complicated, because it can happen that no single piece of
+information can be used alone to determine new positions, while you can
+make progress by combining two or more. For example, if you know the following:
+
+* The position of `A`
+* That  `B` is between `A` and `C`
+* The distance (as a vector) between `B` and `C`
+
+Then you can determine the position of all 3 (because the distance between
+`A` and `B` is the same as that between `B` and `C`).
+
+So at first I tried to combine the information "manually". My first idea
+was to merge all the set of 3 points that were all on the same line,
+repeat as I found more position, and hope that it was enough. But this
+method would still fail in the example above, because we also need to
+combine pieces of information of different type.
+
+At some point I realized the right approach to this problem was via linear
+algebra: each line in the input can be phrased as a linear equation,
+and all positions can be found by solving the linear system. So I
+implemented a linear system solver in [my library](lib.hpp).
+
+To be honest, the last two problems have been interesting to think about,
+but horrible to write. I hope the next ones are less code-heavy, because
+I am seriously considering stopping early this year.
