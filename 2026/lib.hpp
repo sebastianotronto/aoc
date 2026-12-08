@@ -3,6 +3,7 @@
 #include <cmath>
 #include <concepts>
 #include <cstdint>
+#include <functional>
 #include <iostream>
 #include <map>
 #include <numeric>
@@ -472,21 +473,24 @@ public:
 	S& operator[](size_t i) { return data[i]; }
 
 	Vector operator-() const {
-		Vector v;
-		for (size_t i = 0; i < N; i++)
-			v[i] = -data[i];
-		return v;
+		return from_f([](S x) { return -x; });
 	}
 
 	Vector operator+(const Vector& v) const {
-		Vector s;
-		for (size_t i = 0; i < N; i++)
-			s[i] = data[i] + v[i];
-		return s;
+		return from_fv([](S x, S y) { return x + y; }, v);
 	}
-	Vector operator-(const Vector& v) const { return *this + (-v); }
-	Vector& operator+=(const Vector& v) { return *this = *this + v; }
-	Vector& operator-=(const Vector& v) { return *this = *this - v; }
+
+	Vector operator-(const Vector& v) const {
+		return from_fv([](S x, S y) { return x - y; }, v);
+	}
+
+	Vector& operator+=(const Vector& v) {
+		return assign_from_fv([](S x, S y) { return x + y; }, v);
+	}
+
+	Vector& operator-=(const Vector& v) {
+		return assign_from_fv([](S x, S y) { return x - y; }, v);
+	}
 
 	S operator*(const Vector& v) const {
 		S s;
@@ -496,15 +500,22 @@ public:
 	}
 
 	Vector operator*(S a) const {
-		Vector s;
-		for (size_t i = 0; i < N; i++)
-			s[i] = a * data[i];
-		return s;
+		return from_fs([](S x, S y) { return x * y; }, a);
 	}
-	Vector operator/(S a) const { return *this * (S(1)/a); }
+
+	Vector operator/(S a) const {
+		return from_fs([](S x, S y) { return x / y; }, a);
+	}
+
 	friend Vector operator*(S a, const Vector& v) { return v * a; }
-	Vector& operator*=(const S& a) { return *this = *this * a; }
-	Vector& operator/=(const S& a) { return *this = *this / a; }
+
+	Vector& operator*=(const S& a) {
+		return assign_from_fa([](S x, S y) { return x * y; }, a);
+	}
+
+	Vector& operator/=(const S& a) {
+		return assign_from_fa([](S x, S y) { return x / y; }, a);
+	}
 
 	bool operator==(const Vector& v) const {
 		for (size_t i = 0; i < N; i++)
@@ -522,6 +533,39 @@ public:
 
 private:
 	array<S, N> data;
+
+	Vector from_f(function<S(S)> f) const {
+		Vector v;
+		for (size_t i = 0; i < N; i++)
+			v[i] = f(data[i]);
+		return v;
+	}
+
+	Vector from_fv(function<S(S, S)> f, const Vector& v) const {
+		Vector w;
+		for (size_t i = 0; i < N; i++)
+			w[i] = f(data[i], v[i]);
+		return w;
+	}
+
+	Vector from_fs(function<S(S, S)> f, S s) const {
+		Vector v;
+		for (size_t i = 0; i < N; i++)
+			v[i] = f(data[i], s);
+		return v;
+	}
+
+	Vector& assign_from_fv(function<S(S, S)> f, const Vector& v) {
+		for (size_t i = 0; i < N; i++)
+			data[i] = f(data[i], v[i]);
+		return *this;
+	}
+
+	Vector& assign_from_fa(function<S(S, S)> f, S a) {
+		for (size_t i = 0; i < N; i++)
+			data[i] = f(data[i], a);
+		return *this;
+	}
 };
 
 template<Scalar S>
