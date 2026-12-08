@@ -13,6 +13,7 @@ Example
 
 ```
 Day   -Part 1-   -Part 2-
+  8   00:13:05   00:34:20
   7   01:00:37   12:27:40
   6   00:32:08   03:24:49
   5   01:05:58   01:15:58
@@ -184,3 +185,21 @@ implemented a linear system solver in [my library](lib.hpp).
 To be honest, the last two problems have been interesting to think about,
 but horrible to write. I hope the next ones are less code-heavy, because
 I am seriously considering stopping early this year.
+
+### Day 8: Word Pass
+
+This was a nice break from the previous two problems. First of all, the
+input is small enough that it can be read by eye and hard-coded in your
+program. I did not do it, but it is an option if you've had enough of
+input-parsing from yesterday's problem.
+
+Part 1 is a classic "just implement this algorithm we tell you". For
+part 2, the algorithm stays the same, but it cannot be applied naïvely:
+the in-construction password string would become too large to fit in
+memory by the time you complete it. So we have to be smart and only
+save the parts we need: the beginning and the end. More precisely, we
+can save only the first 30 million characters or so (the construction
+algorithm only uses the first 1 + 2 + 3 + 4 + ... characters) and
+after that point we just need to keep track how long the string is.
+This until we get close to the start of the start of the real password,
+but at which point we need to find the next "block" again.
