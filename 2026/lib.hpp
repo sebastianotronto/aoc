@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <unordered_set>
 #include <vector>
 using namespace std;
@@ -57,172 +58,6 @@ vector<T> parse_tokens(const string_view s, const string& delim = ",") {
 	return v;
 }
 
-
-// Algebra
-
-class Rational {
-public:
-	int n;
-	int d;
-
-	Rational(int nn = 0, int dd = 1) : n{nn}, d{dd} {
-		if (dd == 0)
-			throw runtime_error("Constructing Rational with d = 0");
-		if (dd < 0) {
-			n = -n;
-			d = -d;
-		}
-		auto g = gcd(n, d);
-		n /= g;
-		d /= g;
-	}
-
-	auto operator==(Rational r) const { return n*r.d == r.n*d; }
-	Rational operator-() const { return Rational(-n, d); }
-	Rational operator+(Rational r) const {
-		return Rational(n*r.d + r.n*d, d*r.d);
-	}
-	Rational operator-(Rational r) const { return *this + (-r); }
-	Rational operator*(Rational r) const {
-		return Rational(n*r.n, d*r.d);
-	}
-	Rational operator/(Rational r) const {
-		if (r.n == 0)
-			throw runtime_error("Dividing Rational by 0");
-		return Rational(n*r.d, d*r.n);
-	}
-
-	Rational& operator+=(Rational r) { return *this = *this + r; }
-	Rational& operator-=(Rational r) { return *this = *this - r; }
-	Rational& operator*=(Rational r) { return *this = *this * r; }
-	Rational& operator/=(Rational r) { return *this = *this / r; }
-
-	double to_double() const { return (double)n / (double)d; }
-
-	friend ostream& operator<<(ostream& os, const Rational& r) {
-		return os << r.n << "/" << r.d;
-	}
-};
-
-// TODO add requirements for T:
-// basic arithmetic operations (which ones?)
-// construct from int
-template<typename T>
-class LinearSystem {
-public:
-	LinearSystem() : a{}, b{}, var_to_col{}, col_to_var{} { }
-
-	void add_equation(const map<string, T>& coeffs, T term) {
-		vector<T> c(nvar());
-		for (const auto& [name, coeff] : coeffs) {
-			if (var_to_col.contains(name)) {
-				c[var_to_col[name]] = coeff;
-			} else {
-				add_variable(name);
-				c.push_back(coeff);
-			}
-		}
-		a.push_back(c);
-		b.push_back(term);
-	}
-
-	void reduce() {
-		for (size_t i = 0; i < neqs(); i++) {
-			// Find a non-zero coefficient and put it in (i,i)
-			for (size_t j = i; j < neqs(); j++) {
-				for (size_t k = i; k < nvar(); k++) {
-					if (a[j][k] != 0) {
-						swap_rows(i, j);
-						swap_columns(i, k);
-						goto nonzero_finished;
-					}
-				}
-			}
-			nonzero_finished:
-			if (a[i][i] == 0) break; // All zeros
-
-			// Normalize i-th row and reduces rows below it
-			normalize_row(i);
-			for (size_t j = i+1; j < neqs(); j++)
-				reduce_row(i, j);
-		}
-
-
-		// Back substitution
-		for (int i = neqs()-1; i >= 0; i--)
-			for (int j = i-1; j >= 0; j--)
-				reduce_row(i, j);
-
-	}
-
-	// Assumes the system has a unique solution
-	map<string, T> solve() {
-		map<string, T> s;
-		reduce();
-		for (size_t i = 0; i < neqs(); i++)
-			s[col_to_var[i]] = b[i];
-		return s;
-	}
-
-	size_t nvar() const { return var_to_col.size(); }
-	size_t neqs() const { return a.size(); }
-
-	friend ostream& operator<<(ostream& os, const LinearSystem<T>& r) {
-		for (size_t i = 0; i < r.neqs(); i++) {
-			for (size_t j = 0; j < r.nvar(); j++)
-				os << r.a[i][j] << " ";
-			os << "| " << r.b[i] << endl;
-		}
-		return os;
-	}
-
-private:
-	vector<vector<T>> a;
-	vector<T> b;
-	map<string, size_t> var_to_col;
-	map<size_t, string> col_to_var;
-
-	void add_variable(string v) {
-		size_t i = nvar();
-		var_to_col[v] = i;
-		col_to_var[i] = v;
-		for (auto& v: a)
-			v.push_back(0);
-	}
-
-	void swap_columns(size_t i, size_t j) {
-		if (i == j) return;
-		for (auto& v : a)
-			swap(v[i], v[j]);
-		swap(col_to_var[i], col_to_var[j]);
-		swap(var_to_col[col_to_var[i]], var_to_col[col_to_var[j]]);
-	}
-
-	void swap_rows(size_t i, size_t j) {
-		if (i == j) return;
-		swap(a[i], a[j]);
-		swap(b[i], b[j]);
-	}
-
-	void normalize_row(size_t i) {
-		if (a[i][i] == 1) return;
-		for (size_t j = i+1; j < nvar(); j++)
-			a[i][j] /= a[i][i];
-		b[i] /= a[i][i];
-		a[i][i] = 1;
-	}
-
-	// Reduce row j (make a[j][i] = 0) using row i, assuming a[i][i] is 1.
-	void reduce_row(size_t i, size_t j) {
-		if (i >= nvar() || a[i][i] != 1 || a[j][i] == 0)
-			return;
-
-		for (size_t k = i+1; k < nvar(); k++)
-			a[j][k] -= a[j][i] * a[i][k];
-		b[j] -= a[j][i] * b[i];
-		a[j][i] = 0;
-	}
-};
 
 // Map utilities (not map as std::map<>, the other kind)
 
@@ -401,3 +236,304 @@ public:
 		return edges.at(from);
 	}
 };
+
+
+// Arithmetic and (linear) algebra
+
+template<typename T>
+concept Scalar = requires(T a, T b, int i, ostream& os) {
+	// Constructor from int
+	{T(i)};
+
+	// Arithmetic operations
+	{-a} -> same_as<T>;
+	{a + b} -> same_as<T>;
+	{a - b} -> same_as<T>;
+	{a * b} -> same_as<T>;
+	{a / b} -> same_as<T>;
+
+	// Assignment
+	{a += b} -> same_as<T&>;
+	{a -= b} -> same_as<T&>;
+	{a *= b} -> same_as<T&>;
+	{a /= b} -> same_as<T&>;
+
+	// Comparison
+	{a == b} -> same_as<bool>;
+	{a != b} -> same_as<bool>;
+
+	// Can be printed
+	{os << a} -> same_as<ostream&>;
+};
+
+template<typename T, typename S>
+concept LinearType = Scalar<S> && requires(T x, T y, S s, ostream& os) {
+	// Vector operations
+	{-x} -> same_as<T>;
+	{x + y} -> same_as<T>;
+	{x - y} -> same_as<T>;
+	{x += y} -> same_as<T&>;
+	{x -= y} -> same_as<T&>;
+
+	// Scalar operations
+	{s * x} -> same_as<T>;
+	{x * s} -> same_as<T>;
+	{x / s} -> same_as<T>;
+	{x *= s} -> same_as<T&>;
+	{x /= s} -> same_as<T&>;
+
+	// Comparison
+	{x == y} -> same_as<bool>;
+	{x != y} -> same_as<bool>;
+
+	// Can be printed
+	{os << x} -> same_as<ostream&>;
+};
+
+template<Scalar S, LinearType<S> V>
+class LinearSystem {
+public:
+	LinearSystem() : a{}, b{}, var_to_col{}, col_to_var{} { }
+
+	// Disallow copy operations, but allow move
+	LinearSystem(const LinearSystem&) = delete;
+	LinearSystem& operator=(const LinearSystem&) = delete;
+	LinearSystem(LinearSystem&&) = default;
+	LinearSystem& operator=(LinearSystem&&) = default;
+
+	void add_equation(const map<string, S>& coeffs, V term) {
+		vector<S> c(nvar());
+		for (const auto& [name, coeff] : coeffs) {
+			if (var_to_col.contains(name)) {
+				c[var_to_col[name]] = coeff;
+			} else {
+				add_variable(name);
+				c.push_back(coeff);
+			}
+		}
+		a.push_back(c);
+		b.push_back(term);
+	}
+
+	void reduce() {
+		for (size_t i = 0; i < neqs(); i++) {
+			// Find a non-zero coefficient and put it in (i,i)
+			for (size_t j = i; j < neqs(); j++) {
+				for (size_t k = i; k < nvar(); k++) {
+					if (a[j][k] != 0) {
+						swap_rows(i, j);
+						swap_columns(i, k);
+						goto nonzero_finished;
+					}
+				}
+			}
+			nonzero_finished:
+			if (a[i][i] == 0) break; // All zeros
+
+			// Normalize i-th row and reduces rows below it
+			normalize_row(i);
+			for (size_t j = i+1; j < neqs(); j++)
+				reduce_row(i, j);
+		}
+
+
+		// Back substitution
+		for (int i = neqs()-1; i >= 0; i--)
+			for (int j = i-1; j >= 0; j--)
+				reduce_row(i, j);
+
+	}
+
+	// Assumes the system has a unique solution
+	map<string, V> solve() {
+		map<string, V> s;
+		reduce();
+		for (size_t i = 0; i < neqs(); i++)
+			s[col_to_var[i]] = b[i];
+		return s;
+	}
+
+	size_t nvar() const { return var_to_col.size(); }
+	size_t neqs() const { return a.size(); }
+
+	friend ostream& operator<<(ostream& os, const LinearSystem<S, V>& r) {
+		for (size_t i = 0; i < r.neqs(); i++) {
+			for (size_t j = 0; j < r.nvar(); j++)
+				os << r.a[i][j] << " ";
+			os << "| " << r.b[i] << endl;
+		}
+		return os;
+	}
+
+private:
+	vector<vector<S>> a;
+	vector<V> b;
+	map<string, size_t> var_to_col;
+	map<size_t, string> col_to_var;
+
+	void add_variable(string v) {
+		size_t i = nvar();
+		var_to_col[v] = i;
+		col_to_var[i] = v;
+		for (auto& v: a)
+			v.push_back(0);
+	}
+
+	void swap_columns(size_t i, size_t j) {
+		if (i == j) return;
+		for (auto& v : a)
+			swap(v[i], v[j]);
+		swap(col_to_var[i], col_to_var[j]);
+		swap(var_to_col[col_to_var[i]], var_to_col[col_to_var[j]]);
+	}
+
+	void swap_rows(size_t i, size_t j) {
+		if (i == j) return;
+		swap(a[i], a[j]);
+		swap(b[i], b[j]);
+	}
+
+	void normalize_row(size_t i) {
+		if (a[i][i] == 1) return;
+		for (size_t j = i+1; j < nvar(); j++)
+			a[i][j] /= a[i][i];
+		b[i] /= a[i][i];
+		a[i][i] = 1;
+	}
+
+	// Reduce row j (make a[j][i] = 0) using row i, assuming a[i][i] is 1.
+	void reduce_row(size_t i, size_t j) {
+		if (i >= nvar() || a[i][i] != 1 || a[j][i] == 0)
+			return;
+
+		for (size_t k = i+1; k < nvar(); k++)
+			a[j][k] -= a[j][i] * a[i][k];
+		b[j] -= a[j][i] * b[i];
+		a[j][i] = 0;
+	}
+};
+
+class Rational {
+public:
+	int n;
+	int d;
+
+	Rational(int nn = 0, int dd = 1) : n{nn}, d{dd} {
+		if (dd == 0)
+			throw runtime_error("Constructing Rational with d = 0");
+		if (dd < 0) {
+			n = -n;
+			d = -d;
+		}
+		auto g = gcd(n, d);
+		n /= g;
+		d /= g;
+	}
+
+	auto operator==(Rational r) const { return n*r.d == r.n*d; }
+	Rational operator-() const { return Rational(-n, d); }
+	Rational operator+(Rational r) const {
+		return Rational(n*r.d + r.n*d, d*r.d);
+	}
+	Rational operator-(Rational r) const { return *this + (-r); }
+	Rational operator*(Rational r) const {
+		return Rational(n*r.n, d*r.d);
+	}
+	Rational operator/(Rational r) const {
+		if (r.n == 0)
+			throw runtime_error("Dividing Rational by 0");
+		return Rational(n*r.d, d*r.n);
+	}
+
+	Rational& operator+=(Rational r) { return *this = *this + r; }
+	Rational& operator-=(Rational r) { return *this = *this - r; }
+	Rational& operator*=(Rational r) { return *this = *this * r; }
+	Rational& operator/=(Rational r) { return *this = *this / r; }
+
+	double to_double() const { return (double)n / (double)d; }
+
+	friend ostream& operator<<(ostream& os, const Rational& r) {
+		return os << r.n << "/" << r.d;
+	}
+};
+
+template<Scalar S, size_t N>
+requires(N >= 1)
+class Vector {
+public:
+	Vector() : data{} {}
+	Vector(const array<S, N>& a) : data{a} {}
+	Vector(const array<int, N>& a) : data{} {
+		for (size_t i = 0; i < N; i++)
+			data[i] = a[i];
+	}
+
+	const S& operator[](size_t i) const { return data[i]; }
+	S& operator[](size_t i) { return data[i]; }
+
+	Vector operator-() const {
+		Vector v;
+		for (size_t i = 0; i < N; i++)
+			v[i] = -data[i];
+		return v;
+	}
+
+	Vector operator+(const Vector& v) const {
+		Vector s;
+		for (size_t i = 0; i < N; i++)
+			s[i] = data[i] + v[i];
+		return s;
+	}
+	Vector operator-(const Vector& v) const { return *this + (-v); }
+	Vector& operator+=(const Vector& v) { return *this = *this + v; }
+	Vector& operator-=(const Vector& v) { return *this = *this - v; }
+
+	S operator*(const Vector& v) const {
+		S s;
+		for (size_t i = 0; i < N; i++)
+			s[i] = data[i] * v[i];
+		return s;
+	}
+
+	Vector operator*(S a) const {
+		Vector s;
+		for (size_t i = 0; i < N; i++)
+			s[i] = a * data[i];
+		return s;
+	}
+	Vector operator/(S a) const { return *this * (S(1)/a); }
+	friend Vector operator*(S a, const Vector& v) { return v * a; }
+	Vector& operator*=(const S& a) { return *this = *this * a; }
+	Vector& operator/=(const S& a) { return *this = *this / a; }
+
+	bool operator==(const Vector& v) const {
+		for (size_t i = 0; i < N; i++)
+			if (data[i] != v[i])
+				return false;
+		return true;
+	}
+
+	friend ostream& operator<<(ostream& os, const Vector& v) {
+		os << "(";
+		for (size_t i = 0; i < N-1; i++)
+			os << v.data[i] << ", ";
+		return os << v.data[N-1] << ")";
+	}
+
+private:
+	array<S, N> data;
+};
+
+template<Scalar S>
+S operator^(const Vector<S, 2>& v, const Vector<S, 2>& w) {
+	return v[0] * w[1] - v[1] * w[0];
+}
+
+template<Scalar S>
+Vector<S, 3> operator^(const Vector<S, 3>& v, const Vector<S, 3>& w) {
+	return Vector<S, 3>(array{
+		v[1] * w[2] - v[2] * w[1],
+		v[2] * w[0] - v[0] * w[2],
+		v[0] * w[1] - v[1] * w[0],
+	});
+}
