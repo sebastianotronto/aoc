@@ -29,5 +29,9 @@ int main() {
 		total_len += i+1;
 	}
 
-	cout << next_block(seed, i).substr(start - total_len - 1, len) << endl;
+	size_t start_in_block = start - total_len - 1;
+	string s = next_block(seed, i);
+	if (start_in_block + len > s.size())
+		s += next_block(seed, i+1);
+	cout << s.substr(start_in_block, len) << endl;
 }
