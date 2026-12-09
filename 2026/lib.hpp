@@ -72,6 +72,9 @@ public:
 	constexpr Step(char c) : Step(char_to_pair(c)) {}
 
 	bool operator==(Step s) const { return s.dx == dx && s.dy == dy; }
+	bool operator<(Step s) const { return dx < s.dx || (dx == s.dx && dy < s.dy); }
+
+	Step operator-() const { return Step{-dx, -dy}; }
 	Step operator+(Step s) const { return Step{dx + s.dx, dy + s.dy}; }
 	Step operator-(Step s) const { return Step{dx - s.dx, dy - s.dy}; }
 	Step& operator+=(Step s) { return *this = *this + s; }
@@ -94,10 +97,10 @@ private:
 		vector r{'r', 'R', '>', 'e', 'E'};
 		vector l{'l', 'L', '<', 'w', 'W'};
 
-		if (ranges::contains(u, c)) return {0, 1};
-		if (ranges::contains(d, c)) return {0, -1};
-		if (ranges::contains(r, c)) return {1, 0};
-		if (ranges::contains(l, c)) return {-1, 0};
+		if (ranges::contains(u, c)) return {-1, 0};
+		if (ranges::contains(d, c)) return {1, 0};
+		if (ranges::contains(r, c)) return {0, 1};
+		if (ranges::contains(l, c)) return {0, -1};
 		return {0, 0};
 	}
 };
@@ -137,6 +140,11 @@ public:
 	size_t ncols;
 	char wall;
 
+	Map(size_t nr, size_t nc, char w = '#') : nrows(nr), ncols(nc), wall{w} {
+		for (size_t i = 0; i < nrows; i++)
+			data.push_back(string(ncols, wall));
+	}
+
 	Map(istream& is, char w = '#') : nrows{0}, ncols{0}, wall{w} {
 		string line;
 		for (nrows = 0; getline(is, line); nrows++)
@@ -153,10 +161,8 @@ public:
 		return in_bounds(p) ? data[p.x][p.y] : wall;
 	}
 
-	char& operator[](Pos p) {
-		// Allows edit, crashes on out-of-bounds
-		return data[p.x][p.y];
-	}
+	char& operator[](Pos p) { return data[p.x][p.y]; }
+	const char& operator[](Pos p) const { return data[p.x][p.y]; }
 
 	Pos any_pos(char c) const {
 		for (size_t i = 0; i < nrows; i++)
@@ -176,7 +182,7 @@ public:
 	}
 
 	bool in_bounds(Pos p) const {
-		return p.x >= 0 && p.x < nrows && p.y >= 0 && p.y <= ncols;
+		return p.x >= 0 && p.x < nrows && p.y >= 0 && p.y < ncols;
 	}
 
 	bool can_move(Pos p, Step s) const {
@@ -195,6 +201,15 @@ public:
 					v.push_back(p+s);
 
 		return v;
+	}
+
+	friend ostream& operator<<(ostream& os, const Map& m) {
+		for (size_t i = 0; i < m.nrows; i++) {
+			for (size_t j = 0; j < m.ncols; j++)
+				os << m.at(Pos(i, j));
+			os << endl;
+		}
+		return os;
 	}
 
 private:

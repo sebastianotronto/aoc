@@ -203,3 +203,20 @@ algorithm only uses the first 1 + 2 + 3 + 4 + ... characters) and
 after that point we just need to keep track how long the string is.
 This until we get close to the start of the start of the real password,
 but at which point we need to find the next "block" again.
+
+### Day 9: Peaceful Parlor
+
+Very hard problem, it took me more than 2 hours to solve part 1. This was
+in large part because of implementation errors.
+
+So part 1 is *almost* like a puzzle game I have been playing recently.
+I know it as Loopy River from [Inkwell Games](https://inkwellgames.com), but
+it may be popular with other names too.
+
+TODO continue - also: i used my lirbary, but it was wrong, i fixed, did
+I break other problems that relied on the broken Step API?
+
+Part 2 is *exactly* like Loopy river: now we are also given the extra
+condition that the circuit path must be all connected.
+
+TODO
