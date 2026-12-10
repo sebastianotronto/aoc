@@ -13,6 +13,8 @@ Example
 
 ```
 Day   -Part 1-   -Part 2-
+ 10   00:35:38          -
+  9   02:15:16          -
   8   00:13:05   00:34:20
   7   01:00:37   12:27:40
   6   00:32:08   03:24:49
@@ -211,12 +213,39 @@ in large part because of implementation errors.
 
 So part 1 is *almost* like a puzzle game I have been playing recently.
 I know it as Loopy River from [Inkwell Games](https://inkwellgames.com), but
-it may be popular with other names too.
+it may be popular with other names too. It is very similar to [Loopy by
+Simon Tatham](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/js/loopy.html).
 
-TODO continue - also: i used my lirbary, but it was wrong, i fixed, did
-I break other problems that relied on the broken Step API?
+Anyway, I have some utility classes in my library, and I started using
+them. But at some point I realized I had a wrong implementation (the
+y axis was inverted, and maybe also x and y were swapped, I don't remember
+exactly). When I fixed my library, part 1 was relatively easy to solve,
+although my implementation is long and messy.
 
-Part 2 is *exactly* like Loopy river: now we are also given the extra
-condition that the circuit path must be all connected.
+Part 2 is *exactly* like Loopy River: now we are also given the extra
+condition that the circuit path must be all connected. So after applying
+the basic rules that we used in part 1, I thought of implementing a simple
+backtracking algorithm to guess each next move. We also have to check for
+"early loops". In any case, my simple algorithm, as well as the 2 or 3
+more complex version I made, were not fast enough. The recursion just
+goes too deep (400+ nested guesses). So I am either missing some trick,
+or I have to take advantage of some special properties of the input that
+I have not noticed yet.
 
-TODO
+Either way, for the first time since I started taking these problems somewhat
+seriously, I can't get both stars within 24 hours.
+
+### Day 10: Icy Expanse
+
+Thanks to my (now fixed) 2D maps library, solving part 1 was much relatively
+easy: moving each robot to its shelter is a simple graph search. Here it is
+important to note that in all inputs each robot lies in a region that is
+isolated from each other robot, and contains only one shelter; so the the
+condition that robots can never be in the same spot is trivially satisfied.
+
+For part 2, all robots move simultaneously, so the graph search becomes more
+complex. Now the state of the puzzle is defined by the positions of *all*
+robots, and the search is too long to keep track of all visited states. And
+once again, I am blocked! I tried at least 5 different strategies, all of
+them too slow. This sounds like a fun project to spend some time on, but I
+do not have time to figure this out.

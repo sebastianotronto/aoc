@@ -2,103 +2,77 @@
 
 enum MapState { SOLVED, INCOMPLETE, IMPOSSIBLE };
 
-size_t factor(Pos p) {
-	return 1 + p.x + 1000*p.y;
-}
-
-size_t base(const Map& m, Pos p) {
-	switch (m.at(p)) {
-	case '|': return 2;
-	case '-': return 3;
-	case 'F': return 5;
-	case '7': return 7;
-	case 'L': return 11;
-	case 'J': return 13;
-	}
-	return 0;
-}
-
-size_t value(Map& m) {
-	size_t s{0};
-	for (size_t i = 0; i < m.nrows; i++) {
-		for (size_t j = 0; j < m.ncols; j++) {
-			Pos p(i, j);
-			s += base(m, p) * factor(p);
-		}
-	}
-	return s;
-}
-
-set<Step> goes(char c) {
-	set<Step> s;
-	if (set<char>{'J', 'L', '|'}.contains(c)) s.insert(UP);
-	if (set<char>{'F', 'L', '-'}.contains(c)) s.insert(RIGHT);
-	if (set<char>{'7', 'J', '-'}.contains(c)) s.insert(LEFT);
-	if (set<char>{'F', '7', '|'}.contains(c)) s.insert(DOWN);
-	return s;
-}
-
-class AnnotatedCell {
+class Annotation {
 public:
-	set<Step> blocked;
-	set<Step> confirmed;
+	Annotation(uint8_t x = 0b111111) : a{x} {}
 
-	AnnotatedCell(char c = '.') : blocked{}, confirmed{} {
-		if (c == '.') return;
-		if (c == '#') {
-			blocked = {UP, DOWN, LEFT, RIGHT};
-		} else {
-			confirmed = goes(c);
-			fix();
-		}
-	}
+	void confirm(Step s) { a &= smask(s); }
+	void block(Step s) { a &= ~smask(s); }
+	bool is_confirmed(Step s) const { return a == (a & smask(s)); }
+	bool is_blocked(Step s) const { return is_wall() || a == (a & ~smask(s)); }
+	bool is_impossible() const { return a == 0; }
+	bool is_done() const { return popcount(a) == 1; }
+	bool is_wall() const { return a == 0b1000000; }
 
-	bool is_done() const { return blocked.size() >= 2; }
-	bool is_done_good() const { return is_done() && confirmed.size() > 0; }
-	bool is_confirmed(Step s) const { return confirmed.contains(s); }
-	bool is_blocked(Step s) const { return blocked.contains(s); }
-	
-	set<Step> possible_steps() const {
-		set<Step> p;
-		for (Step s : {UP, DOWN, LEFT, RIGHT})
-			if (!blocked.contains(s) && !confirmed.contains(s))
-				p.insert(s);
+	vector<char> possible_chars() const {
+		vector<char> p;
+		if (a & left & down) p.push_back('7');
+		if (a & left & up) p.push_back('J');
+		if (a & left & right) p.push_back('-');
+		if (a & right & up) p.push_back('L');
+		if (a & right & down) p.push_back('F');
+		if (a & up & down) p.push_back('|');
 		return p;
 	}
 
-	void confirm(Step s) { confirmed.insert(s); fix(); }
-	void block(Step s) { blocked.insert(s); fix(); }
+	vector<Step> confirmed_steps() const {
+		vector<Step> v;
+		for (Step s : {UP, DOWN, LEFT, RIGHT})
+			if (is_confirmed(s))
+				v.push_back(s);
+		return v;
+	}
+
+	void set_to(char c) {
+		switch (c) {
+		case '-': a = 0b000001; break;
+		case '7': a = 0b000010; break;
+		case 'F': a = 0b000100; break;
+		case '|': a = 0b001000; break;
+		case 'J': a = 0b010000; break;
+		case 'L': a = 0b100000; break;
+		case '.': a = 0b111111; break;
+		case '#': a = 0b1000000; break;
+		default: throw runtime_error("Invalid char");
+		}
+	}
 
 	char to_char() const {
-		if (!is_done()) return '.';
-		if (confirmed.contains(UP) && confirmed.contains(DOWN)) return '|';
-		if (confirmed.contains(LEFT) && confirmed.contains(RIGHT)) return '-';
-		if (confirmed.contains(UP) && confirmed.contains(LEFT)) return 'J';
-		if (confirmed.contains(UP) && confirmed.contains(RIGHT)) return 'L';
-		if (confirmed.contains(LEFT) && confirmed.contains(DOWN)) return '7';
-		if (confirmed.contains(RIGHT) && confirmed.contains(DOWN)) return 'F';
-		return '#';
+		switch (a) {
+		case 0b000001: return '-';
+		case 0b000010: return '7';
+		case 0b000100: return 'F';
+		case 0b001000: return '|';
+		case 0b010000: return 'J';
+		case 0b100000: return 'L';
+		case 0b1000000: return '#';
+		default: return '.';
+		}
 	}
-
-	friend ostream& operator<<(ostream& os, AnnotatedCell d) {
-		os << "[blocked: ";
-		for (auto x : d.blocked) cout << x << " ";
-		os << "]\n[confirmed: ";
-		for (auto x : d.confirmed) cout << x << " ";
-		return os << "]";
-	}
-
 private:
-	void fix() {
-		fill_from(blocked, confirmed);
-		fill_from(confirmed, blocked);
-	}
+	uint8_t a;
 
-	static void fill_from(set<Step>& a, set<Step>& b) {
-		if (a.size() == 2 && b.size() != 2)
-			for (Step s : {UP, DOWN, LEFT, RIGHT})
-				if (!a.contains(s))
-					b.insert(s);
+	static constexpr uint8_t up = 0b111000;
+	static constexpr uint8_t down = 0b001110;
+	static constexpr uint8_t left = 0b010011;
+	static constexpr uint8_t right = 0b100101;
+
+	static uint8_t smask(Step s) {
+		if (s == UP) return up;
+		if (s == DOWN) return down;
+		if (s == LEFT) return left;
+		if (s == RIGHT) return right;
+		return 0;
 	}
 };
 
@@ -109,9 +83,9 @@ public:
 
 	AnnotatedMap(const Map& m) : nrows{m.nrows}, ncols{m.ncols}, v{} {
 		for (size_t i = 0; i < nrows; i++) {
-			vector<AnnotatedCell> r(ncols);
+			vector<Annotation> r(ncols);
 			for (size_t j = 0; j < ncols; j++) {
-				r[j] = AnnotatedCell(m[Pos(i, j)]);
+				r[j].set_to(m[Pos(i, j)]);
 				if (i == 0) r[j].block(UP);
 				if (i == m.nrows-1) r[j].block(DOWN);
 				if (j == 0) r[j].block(LEFT);
@@ -121,79 +95,83 @@ public:
 		}
 	}
 
-	bool is_filled() const {
+	Pos any_non_filled() const {
 		for (size_t i = 0; i < nrows; i++)
 			for (size_t j = 0; j < ncols; j++)
 				if (!v[i][j].is_done())
-					return false;
-		return true;
+					return Pos(i, j);
+		return ErrPos;
 	}
 
-	const AnnotatedCell& operator[](Pos p) const { return v[p.x][p.y]; }
-	AnnotatedCell& operator[](Pos p) { return v[p.x][p.y]; }
+	bool is_filled() const { return any_non_filled() == ErrPos; }
 
-	Map to_map() const {
-		Map m(nrows, ncols);
-		for (size_t i = 0; i < nrows; i++)
-			for (size_t j = 0; j < ncols; j++)
-				m[Pos(i, j)] = v[i][j].to_char();
-		return m;
-	}
+	const Annotation& operator[](Pos p) const { return v[p.x][p.y]; }
+	Annotation& operator[](Pos p) { return v[p.x][p.y]; }
 
 	bool in_bounds(Pos p) const {
 		return p.x >= 0 && p.x < nrows && p.y >= 0 && p.y < ncols;
 	}
+
+	size_t value() const {
+		size_t s{0};
+		map<char, size_t> base = {
+			{'|', 2}, {'-', 3}, {'F', 5}, {'7', 7}, {'L', 11}, {'J', 13}
+		};
+		for (size_t i = 0; i < nrows; i++)
+			for (size_t j = 0; j < ncols; j++)
+				s += base[v[i][j].to_char()] * (1 + i + 1000*j);
+		return s;
+	}
+
+	friend ostream& operator<<(ostream& os, const AnnotatedMap& m) {
+		for (size_t i = 0; i < m.nrows; i++) {
+			for (size_t j = 0; j < m.ncols; j++)
+				os << m.v[i][j].to_char();
+			os << "\n";
+		}
+		return os;
+	}
+
 private:
-	vector<vector<AnnotatedCell>> v;
+	vector<vector<Annotation>> v;
 };
 
-pair<bool, size_t> fill_like_part_1_from(Pos pp, AnnotatedMap& m) {
-	size_t count{0};
+bool fill_like_part_1_from(Pos pp, AnnotatedMap& m) {
+	if (m[pp].is_impossible())
+		return false;
+
 	queue<Pos> to_check;
 	to_check.push(pp);
 	while (!to_check.empty()) {
 		Pos p = to_check.front();
 		to_check.pop();
 
-		// Confirm / block neighbors of p
 		for (Step s : {UP, DOWN, LEFT, RIGHT}) {
 			Pos q = p + s;
-			if (!m.in_bounds(q)) continue;
-			if (m[p].is_blocked(s)) {
-				if (m[q].is_confirmed(-s)) {
-					return {false, 0};
-				} else if (!m[q].is_blocked(-s)) {
-					m[q].block(-s);
-					to_check.push(q);
-					count++;
-				}
+			if (!m.in_bounds(q))
+				continue;
+			if (m[p].is_blocked(s) && !m[q].is_blocked(-s)) {
+				m[q].block(-s);
+				to_check.push(q);
 			}
-			if (m[p].is_confirmed(s)) {
-				if (m[q].is_blocked(-s)) {
-					return {false, 0};
-				} else if (!m[q].is_confirmed(-s)) {
-					m[q].confirm(-s);
-					to_check.push(q);
-					count++;
-				}
+			if (m[p].is_confirmed(s) && !m[q].is_confirmed(-s)) {
+				m[q].confirm(-s);
+				to_check.push(q);
 			}
+			if (m[q].is_impossible())
+				return false;
 		}
 	}
-	return {true, count};
+	return true;
 }
 
-pair<MapState, size_t> fill_like_part_1(AnnotatedMap& m) {
-	size_t count{0};
-	for (size_t i = 0; i < m.nrows; i++) {
-		for (size_t j = 0; j < m.ncols; j++) {
-			auto [good, c] = fill_like_part_1_from(Pos(i, j), m);
-			count += c;
-			if (!good)
-				return {IMPOSSIBLE, 0};
-		}
-	}
+MapState fill_like_part_1(AnnotatedMap& m) {
+	for (size_t i = 0; i < m.nrows; i++)
+		for (size_t j = 0; j < m.ncols; j++)
+			if (!fill_like_part_1_from(Pos(i, j), m))
+				return IMPOSSIBLE;
 
-	return {m.is_filled() ? SOLVED : INCOMPLETE, count};
+	return m.is_filled() ? SOLVED : INCOMPLETE;
 }
 
 bool early_loop_at(Pos p, const AnnotatedMap& m) {
@@ -208,7 +186,7 @@ bool early_loop_at(Pos p, const AnnotatedMap& m) {
 		if (!m[p].is_done())
 			return false;
 		Pos nextp;
-		for (Step s : m[p].confirmed) {
+		for (Step s : m[p].confirmed_steps()) {
 			if (p+s != prev) {
 				nextp = p+s;
 				break;
@@ -218,10 +196,13 @@ bool early_loop_at(Pos p, const AnnotatedMap& m) {
 		p = nextp;
 	}
 
-	for (size_t i = 0; i < m.nrows; i++)
-		for (size_t j = 0; j < m.ncols; j++)
-			if (m[Pos(i, j)].is_done_good() && !v[i][j])
+	for (size_t i = 0; i < m.nrows; i++) {
+		for (size_t j = 0; j < m.ncols; j++) {
+			Pos p(i, j);
+			if (m[p].is_done() && !m[p].is_wall() && !v[i][j])
 				return true;
+		}
+	}
 	return false;
 }
 
@@ -229,53 +210,46 @@ bool early_loops(const AnnotatedMap& m) {
 	for (size_t i = 0; i < m.nrows; i++) {
 		for (size_t j = 0; j < m.ncols; j++) {
 			Pos p(i, j);
-			if (m[p].is_done_good())
+			if (m[p].is_done())
 				return early_loop_at(p, m);
 		}
 	}
 	return false;
 }
 
-pair<MapState, size_t> cleanup(AnnotatedMap& m) {
-	auto [s, c] = fill_like_part_1(m);
-	if (s == IMPOSSIBLE)
-		return {IMPOSSIBLE, 0};
+MapState cleanup(AnnotatedMap& m) {
+	auto s = fill_like_part_1(m);
 
-	if (early_loops(m))
-		return {IMPOSSIBLE, 0};
+	if (s == IMPOSSIBLE || early_loops(m))
+		return IMPOSSIBLE;
 
-	return {s, c};
+	return s;
 }
 
 bool fill_dots(AnnotatedMap& m, size_t depth = 0) {
-	auto [state, _] = cleanup(m);
+	auto state = cleanup(m);
 	if (state != INCOMPLETE)
 		return state == SOLVED;
 
 	// Try to fill the rest, backtrack if impossible
-	for (size_t i = 0; i < m.nrows; i++) {
-		for (size_t j = 0; j < m.ncols; j++) {
-			Pos p(i, j);
-			if (m[p].is_done()) continue;
-			for (Step s : m[p].possible_steps()) {
-cout << "[" << depth << "] Trying " << s << " at " << p << endl;
-				AnnotatedMap m2 = m;
-				m2[p].confirm(s);
-				if(fill_dots(m2, depth+1)) {
-					m = m2;
-					return true;
-				} else {
-					m[p].block(s);
-					if (cleanup(m).first == IMPOSSIBLE)
-						return false;
-					if (m[p].is_done())
-						break;
-				}
-			}
+	Pos p = m.any_non_filled();
+	auto possible = m[p].possible_chars();
+	for (char c : possible) {
+cout << "[" << depth << "] Trying " << c << " at " << p;
+cout << " out of ";
+for (auto x : possible) cout << x;
+cout << endl;
+		AnnotatedMap m2 = m;
+		m2[p].set_to(c);
+		if(fill_dots(m2, depth+1)) {
+			m = m2;
+			return true;
 		}
+//cout << "[" << depth << "] Done with " << c << " at " << p << endl;
 	}
+//cout << "[" << depth << "] out of loop\n";
 
-	return cleanup(m).first == SOLVED;
+	return false;
 }
 
 int main() {
@@ -283,14 +257,13 @@ int main() {
 	AnnotatedMap am(m);
 /*
 cleanup(am);
-cout << am.to_map();
+cout << am;
 return 0;
 */
 	auto solved = fill_dots(am);
-	auto mm = am.to_map();
-	cout << mm;
+	cout << am;
 	if (solved)
-		cout << value(mm) << endl;
+		cout << am.value() << endl;
 	else
 		cout << "IMPOSSIBLE\n";
 }
