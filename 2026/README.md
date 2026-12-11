@@ -243,6 +243,11 @@ important to note that in all inputs each robot lies in a region that is
 isolated from each other robot, and contains only one shelter; so the the
 condition that robots can never be in the same spot is trivially satisfied.
 
+EDIT: Re-reading the problem statement, it is actually specified in the problem
+statement that robots are isolated from each other, so the sentence *Two robots
+may not simultaneously occupy the same path or shelter* is apparently not an
+extra condition, but just... There to confuse us? Not sure.
+
 For part 2, all robots move simultaneously, so the graph search becomes more
 complex. Now the state of the puzzle is defined by the positions of *all*
 robots, and the search is too long to keep track of all visited states. And
