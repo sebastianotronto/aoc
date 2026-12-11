@@ -13,6 +13,7 @@ Example
 
 ```
 Day   -Part 1-   -Part 2-
+ 11   00:27:32          -
  10   00:35:38          -
   9   02:15:16          -
   8   00:13:05   00:34:20
@@ -254,3 +255,13 @@ robots, and the search is too long to keep track of all visited states. And
 once again, I am blocked! I tried at least 5 different strategies, all of
 them too slow. This sounds like a fun project to spend some time on, but I
 do not have time to figure this out.
+
+### Day 3: Sprawling Warehouse
+
+Part 1 is simple, just apply the instruction. Parsing the input takes most
+of the code.
+
+For part 2, one can try to do each step in reverse. Each instruction can
+lead to a given number x in up to two ways, so the inverse will return
+one or two numbers. Unfortunately, this number quickly explodes and a
+simple recursion to count the occurrencies will not suffice.
