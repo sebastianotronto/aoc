@@ -7,7 +7,7 @@ public:
 		if (line[6] == 'a') {
 			s = 1;
 			string l = line.substr(12);
-			i = min(l.find(' '), l.size()-12);
+			i = min(l.find(' '), l.size());
 			a = stoll(l.substr(0, i));
 			i += 12;
 		} else {

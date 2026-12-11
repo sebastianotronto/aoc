@@ -7,7 +7,7 @@ public:
 		if (line[6] == 'a') {
 			s = 1;
 			string l = line.substr(12);
-			i = min(l.find(' '), l.size()-12);
+			i = min(l.find(' '), l.size());
 			a = stoll(l.substr(0, i));
 			i += 12;
 		} else {
@@ -30,15 +30,16 @@ public:
 	}
 
 	vector<long long> inv(long long x) const {
-		vector<long long> v;
 		long long inv = s * (x - a);
+		if (x == inv) return {x};
+		vector<long long> v;
 		if (inrange(inv)) v.push_back(inv);
 		if (!inrange(x)) v.push_back(x);
 		return v;
 	}
 
 	friend ostream& operator<<(ostream& os, const Instruction& ins) {
-		os << ins.a << (ins.s == -1 ? "-" : "+");
+		os << ins.a << " " << (ins.s == -1 ? "-" : "+") << " acc";
 		if (ins.c != '*')
 			os << " if " << ins.c << " " << ins.b;
 		return os;
