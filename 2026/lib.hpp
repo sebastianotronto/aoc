@@ -140,14 +140,14 @@ public:
 	size_t ncols;
 	char wall;
 
-	Map(size_t nr, size_t nc, char w = '#') : nrows(nr), ncols(nc), wall{w} {
+	Map(size_t nr = 0, size_t nc = 0, char w = '#') : nrows(nr), ncols(nc), wall{w} {
 		for (size_t i = 0; i < nrows; i++)
 			data.push_back(string(ncols, wall));
 	}
 
-	Map(istream& is, char w = '#') : nrows{0}, ncols{0}, wall{w} {
+	Map(istream& is, char w = '#', string e = "") : nrows{0}, ncols{0}, wall{w} {
 		string line;
-		for (nrows = 0; getline(is, line); nrows++)
+		for (nrows = 0; getline(is, line) && line != e; nrows++)
 			data.push_back(line);
 		ncols = data[0].length();
 	}

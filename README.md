@@ -15,4 +15,4 @@ See `year/README.md` for instructions on how to run my code.
 |2023|  50 | C      | All solved by December 25, 2023 |
 |2024|  50 | C++    | Each solved within 24h |
 |2025|  24 | Python | Each solved within 12h |
-|2026|  18 | C++    | In progress... |
+|2026|  19 | C++    | Gave up |

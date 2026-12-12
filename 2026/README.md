@@ -13,6 +13,7 @@ Example
 
 ```
 Day   -Part 1-   -Part 2-
+ 12          -          -
  11   00:27:32          -
  10   00:35:38          -
   9   02:15:16          -
@@ -256,7 +257,7 @@ once again, I am blocked! I tried at least 5 different strategies, all of
 them too slow. This sounds like a fun project to spend some time on, but I
 do not have time to figure this out.
 
-### Day 3: Sprawling Warehouse
+### Day 11: Sprawling Warehouse
 
 Part 1 is simple, just apply the instruction. Parsing the input takes most
 of the code.
@@ -265,3 +266,46 @@ For part 2, one can try to do each step in reverse. Each instruction can
 lead to a given number x in up to two ways, so the inverse will return
 one or two numbers. Unfortunately, this number quickly explodes and a
 simple recursion to count the occurrencies will not suffice.
+
+### Day 12: Unfathomable Workshop
+
+For this problem, I first spent some writing a program that solves the
+example case (no recursion expansion). Then for the actual problem, I
+figured like in the past I was not supposed to actually solve it,
+because the input has some very particular property that makes the
+problem much easier (a property that the example case may not have).
+This is often the case on the last day of the AoC.
+
+After looking at the shortest path to cross each single rooms, I noticed
+that many (most?) had one or more unreachable sides. So I guessed that,
+whatever the level of recursion, every room would have only one opening
+on each side. I wrote some [code](12/a-confirm-single-holes.cpp)
+to confirm this is. Then I also guessed that each room's openings are
+always at the center of the side, but I did not check it. By the way,
+none of this is true in the example.
+
+This simplifies the problem a lot: for each room and for each recursion
+level, we just need to compute the shortest distance between pairs of
+sides.
+
+So I started writing the recursive thing, and... it doesn't work. I can't
+debug my code against the small example, becuase it is not supposed to work
+there - it not the same problem. So I am not really sure if my logic is wrong,
+if my implementation is buggy, or if some of my assumptions about the problem
+are wrong. There problems were even figuring out the *actual* problem statement
+is a puzzle suck.
+
+## Final comment
+
+So this year I did very poorly. This is only the third year that I put some
+effort in completing each daily puzzle on the day it comes out, and the
+past two years I could always solve both parts within 24 hours. This time
+I failed 4 of them. I am not sure if the problems were just too hard, or if
+I am supposed to rely on some particular properties of the inputs - probably
+a mix of both. I am really pissed about Day 10 (and in part about Day 9), I
+know a lot of techniques for this kind of problems, and none of them worked.
+
+I might go back and try to solve Day 11, because I have a pretty good
+idea in mind. But apart from this, I am done waking up at 5:40 just to
+spend 2 hours writing text-parsing code and then give up when the problem gets
+interesting.
